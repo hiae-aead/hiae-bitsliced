@@ -2,7 +2,7 @@
 
 A protected implementation of the [HiAE authenticated encryption algorithm](https://datatracker.ietf.org/doc/draft-pham-cfrg-hiae/) for platforms without hardware AES support.
 
-Side channels are mitigated by evaluating the AESL round function using the same AES circuits as [bitsliced AEGIS](https://github.com/jedisct1/aegis-bitsliced).
+Side channels are mitigated by evaluating the AESL round function using the same AES circuits as [bitsliced AEGIS](https://github.com/aegis-aead/aegis-bitsliced).
 
 No table lookups or secret-dependent branches are performed anywhere.
 
