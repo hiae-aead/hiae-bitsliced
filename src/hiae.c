@@ -141,9 +141,10 @@ hiae_step(AesBlock *const st, const size_t off, const size_t j, const AesBlocks 
         block_xor_in(t, x);
     }
     if (enc) {
-        AesBlock ks;
+        AesBlock ks, r;
 
-        block_xor(ks, t, S(9 + j));
+        block_rotl40(r, S(9 + j));
+        block_xor(ks, t, r);
         block_to_bytes(dst + 16 * j, ks);
     }
     lane_get(n, b, dlane);
@@ -299,14 +300,15 @@ static void
 hiae_dec2(AesBlock *const st, const size_t off, uint8_t *const dst, const uint8_t *const src)
 {
     AesBlocks b;
-    AesBlock  c0, c1, t, m, n;
+    AesBlock  c0, c1, r, t, m, n;
 
     block_from_bytes(c0, src);
     block_from_bytes(c1, src + 16);
 
     hiae_batch2(st, off, b);
 
-    block_xor(t, c0, S(9));
+    block_rotl40(r, S(9));
+    block_xor(t, c0, r);
     lane_get(m, b, 0);
     block_xor_in(m, t);
     block_to_bytes(dst, m);
@@ -316,7 +318,8 @@ hiae_dec2(AesBlock *const st, const size_t off, uint8_t *const dst, const uint8_
     block_xor_in(S(13), m);
     block_copy(S(0), n);
 
-    block_xor(t, c1, S(10));
+    block_rotl40(r, S(10));
+    block_xor(t, c1, r);
     lane_get(m, b, 1);
     block_xor_in(m, t);
     block_to_bytes(dst + 16, m);
@@ -335,7 +338,7 @@ hiae_declast(AesBlock *const st, const size_t off, uint8_t *const dst, const uin
 {
     uint8_t   pad[16], ksb[16];
     AesBlocks b;
-    AesBlock  cn, l, d, ks, ci, t, m, n;
+    AesBlock  cn, l, d, r, ks, ci, t, m, n;
 
     memset(pad, 0, sizeof pad);
     memcpy(pad, src, len);
@@ -345,9 +348,10 @@ hiae_declast(AesBlock *const st, const size_t off, uint8_t *const dst, const uin
 
     lane_get(l, b, 0);
     lane_get(d, b, 1);
+    block_rotl40(r, S(9));
 
     /* keystream that would have encrypted the zero-padded block */
-    block_xor(ks, l, S(9));
+    block_xor(ks, l, r);
     block_xor_in(ks, cn);
     block_to_bytes(ksb, ks);
 
@@ -356,7 +360,7 @@ hiae_declast(AesBlock *const st, const size_t off, uint8_t *const dst, const uin
     memcpy(pad + len, ksb + len, 16 - len);
     block_from_bytes(ci, pad);
 
-    block_xor(t, ci, S(9));
+    block_xor(t, ci, r);
     block_xor(m, l, t);
     block_xor(n, d, t);
     block_xor_in(S(3), m);

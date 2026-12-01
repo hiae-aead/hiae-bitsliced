@@ -721,6 +721,29 @@ block_copy(AesBlock out, const AesBlock a)
     out[3] = a[3];
 }
 
+/* Rotate a 128-bit block, interpreted as a little-endian integer, left by 40 bits. */
+static inline void
+block_rotl40(AesBlock out, const AesBlock a)
+{
+#ifdef SBOX_VECTORIZED
+    VecBytes b, r;
+
+    memcpy(&b, a, 16);
+    r = __builtin_shufflevector(b, b, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+    memcpy(out, &r, 16);
+#else
+    const uint32_t a0 = a[0];
+    const uint32_t a1 = a[1];
+    const uint32_t a2 = a[2];
+    const uint32_t a3 = a[3];
+
+    out[0] = (a3 << 8) | (a2 >> 24);
+    out[1] = (a0 << 8) | (a3 >> 24);
+    out[2] = (a1 << 8) | (a0 >> 24);
+    out[3] = (a2 << 8) | (a1 >> 24);
+#endif
+}
+
 static inline void
 lane_put(AesBlocks st, const size_t lane, const AesBlock s)
 {
